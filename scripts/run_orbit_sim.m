@@ -42,6 +42,10 @@ sim_in = repmat(Simulink.SimulationInput(options.model), 1, num_runs);
 for k = 1:num_runs
     sim_in(k) = Simulink.SimulationInput(options.model);
     sim_in(k) = sim_in(k).setVariable('params', params(k));   % この実行だけ params を差しかえる
+    % 計算だけを速く行うため、3D 表示（Unreal Engine）とペース（実時間に合わせる機能）は OFF にする。
+    % 3D 表示を見たいときは、モデルを開いて ▶（実行）を押す（README・cubesat_demo を参照）
+    sim_in(k) = sim_in(k).setVariable('enable_3d', 0);
+    sim_in(k) = sim_in(k).setModelParameter('EnablePacing', 'off');
 end
 
 if num_runs == 1

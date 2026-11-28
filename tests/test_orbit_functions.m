@@ -243,6 +243,29 @@ classdef test_orbit_functions < matlab.unittest.TestCase
             end
         end
 
+        %% ---- 3D 表示への変換 ----
+        function test_sim3d_fields(test_case)
+            % 衛星の向き：物体の x 軸（ヨー・ピッチで決まる前向き）が地球の中心を向く
+            params = init_params();
+            r_eci = [3e6; 4e6; 5e6];  sun = [1; 0; 0];
+            [earth_rot, ~, gs_color, sun_rot, sun_pos, sat_pos, sat_rot, sat_color] = ...
+                sim3d_fields_from_state(r_eci, sun, 0.5, 1, 0, params);
+            % ECI → 3D 表示は y を反転し、1e6 m = 1 で割る
+            test_case.verifyEqual(sat_pos, [3, -4, 5], "AbsTol", 1e-12);
+            pitch = sat_rot(2); yaw = sat_rot(3);
+            forward = [cos(pitch) * cos(yaw), cos(pitch) * sin(yaw), sin(pitch)];
+            test_case.verifyEqual(forward, -sat_pos / norm(sat_pos), "AbsTol", 1e-12);
+            % 太陽の光は太陽から地球へ（太陽の印と逆向き）
+            pitch = sun_rot(2); yaw = sun_rot(3);
+            light_dir = [cos(pitch) * cos(yaw), cos(pitch) * sin(yaw), sin(pitch)];
+            test_case.verifyEqual(light_dir, -sun_pos / norm(sun_pos), "AbsTol", 1e-12);
+            % 地球の回転：左手系なので −gmst（＋画像の向きの補正 π）
+            test_case.verifyEqual(earth_rot, [0, 0, pi - 0.5], "AbsTol", 1e-12);
+            % 色：日照なら金色、地上局から見えないならオレンジ
+            test_case.verifyEqual(sat_color, [0.95 0.78 0.30], "AbsTol", 1e-12);
+            test_case.verifyEqual(gs_color, [0.96 0.45 0.19], "AbsTol", 1e-12);
+        end
+
         %% ---- 設定値 ----
         function test_init_params_default(test_case)
             params = init_params();

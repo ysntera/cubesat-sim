@@ -29,6 +29,8 @@ params.const.j2       = 1.08262668e-3;    % J2 係数 [-]
 params.const.omega_e  = 7.2921159e-5;     % 地球の自転角速度 [rad/s]
 params.const.tropical_year_days = 365.2422;  % 1太陽年 [日]
 params.const.seconds_per_day    = 86400;     % 1日の秒数 [s]
+params.const.seconds_per_hour   = 3600;      % 1時間の秒数 [s]
+params.const.meters_per_km      = 1000;      % 1 km の長さ [m]
 
 %% ---- 衛星（設計書 4.1節）----
 params.sat.size_m  = [0.10, 0.10, 0.34];  % 3U の外形 [m]（x, y, z。z が長手方向）
@@ -77,4 +79,11 @@ params.sim.duration_s     = options.duration_s;
 params.sim.rel_tol        = 1e-8;    % 相対許容誤差（軌道は誤差がたまりやすいので厳しめ）
 params.sim.abs_tol        = 1e-6;    % 絶対許容誤差（位置 [m]・速度 [m/s] に対して）
 params.sim.log_interval_s = options.log_interval_s;
+
+%% ---- 3D 表示・ダッシュボード（設計書 5.4節・6.2節）----
+% 3D 表示（Unreal Engine）は、シミュレーション時間で frame_step_s ごとに1コマ描く。
+% ペース（実時間の何倍で進めるか）を pacing_rate にすると、1秒に pacing_rate / frame_step_s コマになる。
+%   例：20 s ごと × 600 倍 → 1秒に 30 コマ、1日分を約 2.4 分で再生
+params.viz.frame_step_s = 20;
+params.viz.pacing_rate  = 600;
 end
