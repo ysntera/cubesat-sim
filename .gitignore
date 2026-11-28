@@ -1,0 +1,17 @@
+# Simulink が自動で作るファイル（作り直せるので Git に入れない）
+work/
+slprj/
+*.slxc
+*.mex*
+codegen/
+*.autosave
+*.asv
+*.slx.r20*
+
+# 実行結果・動画
+results/
+
+# OS が作るファイル
+Thumbs.db
+desktop.ini
+.DS_Store
