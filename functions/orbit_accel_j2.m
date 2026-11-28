@@ -20,8 +20,10 @@ r_norm = norm(r_eci);      % 地球中心からの距離 |r|
 
 if r_norm <= re
     % 衛星が地球の中に入っている＝初期値や積分がおかしい
+    % ※ Simulink のブロックから呼ぶ関数なので、メッセージは英語にしている
+    %   （日本語だとコード生成の文字コード変換でエラーになるため）
     error('orbit_accel_j2:inside_earth', ...
-        '衛星の位置が地球の内部にあります（|r| = %.1f m）。初期値を確認してください。', r_norm);
+        'Satellite is inside the Earth (|r| = %.1f m). Check the initial conditions.', r_norm);
 end
 
 % --- 二体問題：a = -mu * r / |r|^3 ---

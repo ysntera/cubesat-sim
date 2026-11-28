@@ -41,9 +41,11 @@ params.sat.inertia_kgm2 = params.sat.mass_kg / 12 * diag([ ...
     size_m(1)^2 + size_m(2)^2]);
 
 %% ---- 計算開始の日時（元期）----
-params.epoch.datetime = options.epoch;
+% ※ Simulink の MATLAB Function ブロックに params を渡すため、datetime 型は入れずに数値で持つ。
+%   日時に戻したいときは epoch_datetime(params) を使う。
 % ユリウス日：天文学で使う通し番号の日付。モデルの中では jd0 + t/86400 で現在時刻を求める
 params.epoch.jd0 = juliandate(options.epoch);
+params.epoch.utc_vec = datevec(options.epoch);   % [年 月 日 時 分 秒]（表示用）
 
 %% ---- 軌道（設計書 4.2節）----
 params.orbit.altitude_m = options.altitude_km * KM_TO_M;
@@ -71,8 +73,8 @@ params.gs.min_elevation_rad = deg2rad(10);   % これより低いと「見えな
 
 %% ---- 計算条件（設計書 4.4節）----
 params.sim.duration_s     = options.duration_s;
-params.sim.solver         = 'ode45';
+% ソルバー名（'ode45'）は文字なので params には入れず、モデルの設定に直接書く
 params.sim.rel_tol        = 1e-8;    % 相対許容誤差（軌道は誤差がたまりやすいので厳しめ）
-params.sim.abs_tol        = 1e-3;    % 絶対許容誤差（位置 [m]・速度 [m/s] に対して）
+params.sim.abs_tol        = 1e-6;    % 絶対許容誤差（位置 [m]・速度 [m/s] に対して）
 params.sim.log_interval_s = options.log_interval_s;
 end

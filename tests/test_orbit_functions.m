@@ -192,6 +192,57 @@ classdef test_orbit_functions < matlab.unittest.TestCase
             test_case.verifyEqual(az, 0, "AbsTol", 1e-9);
         end
 
+        %% ---- 姿勢 ----
+        function test_nadir_attitude_axes(test_case)
+            % x 軸上を +y 方向に進む円軌道：機体の +z が地球中心（−x）、+x が進行方向（+y）を向く
+            r = [7000e3; 0; 0];  v = [0; 7.5e3; 0];
+            [q, omega] = nadir_attitude(r, v);
+            dcm = quat_to_dcm_local(q);
+            test_case.verifyEqual(dcm * [-1; 0; 0], [0; 0; 1], "AbsTol", 1e-12, "+z が地球の中心を向いていません");
+            test_case.verifyEqual(dcm * [0; 1; 0], [1; 0; 0], "AbsTol", 1e-12, "+x が進行方向を向いていません");
+            test_case.verifyEqual(omega, [0; -norm(v) / norm(r); 0], "RelTol", 1e-12);
+        end
+
+        function test_dcm_to_quat_matches_aerospace(test_case)
+            % Aerospace Toolbox がある環境では、dcm2quat と同じ結果になるか比べる
+            test_case.assumeTrue(license("test", "Aerospace_Toolbox") && exist("dcm2quat", "file") > 0, ...
+                "Aerospace Toolbox がないので、このテストは飛ばします");
+            rng(1);
+            for k = 1:20
+                [u, ~, w] = svd(randn(3));
+                dcm = u * w';
+                if det(dcm) < 0, dcm(:, 3) = -dcm(:, 3); end   % 回転行列（行列式 +1）にする
+                q_ref = dcm2quat(dcm)';
+                if q_ref(1) < 0, q_ref = -q_ref; end
+                test_case.verifyEqual(dcm_to_quat(dcm), q_ref, "AbsTol", 1e-12);
+            end
+        end
+
+        %% ---- 区間の検出・昇交点赤経 ----
+        function test_find_intervals_interpolation(test_case)
+            % 値がしきい値 1 をまたぐ時刻を、前後2点の直線補間で求められるか
+            time_s = (0:10:60)';
+            value = [0; 0.5; 2; 2; 2; 0.5; 0];
+            intervals = find_intervals(time_s, value, 1);
+            % 10〜20 s の間で 0.5→2 なので、1 になるのは 10 + 10 × (0.5/1.5) = 13.33 s
+            test_case.verifyEqual(intervals, [10 + 10/3, 50 - 10/3], "AbsTol", 1e-9);
+        end
+
+        function test_find_intervals_edges(test_case)
+            % 最初から区間の中・最後まで区間の中のときは、計算の端の時刻で区切る
+            intervals = find_intervals((0:4)', [1; 1; 0; 1; 1], 0.5);
+            test_case.verifyEqual(intervals, [0, 1.5; 2.5, 4], "AbsTol", 1e-12);
+        end
+
+        function test_raan_from_state(test_case)
+            sma = test_case.RE + 550 * test_case.KM;
+            raan_in = deg2rad([10, 200]);
+            for k = 1:numel(raan_in)
+                [r, v] = kepler_to_eci(sma, 0, deg2rad(97.6), raan_in(k), 0, deg2rad(33), test_case.MU);
+                test_case.verifyEqual(raan_from_state(r', v'), raan_in(k), "AbsTol", 1e-12);
+            end
+        end
+
         %% ---- 設定値 ----
         function test_init_params_default(test_case)
             params = init_params();
@@ -203,4 +254,13 @@ classdef test_orbit_functions < matlab.unittest.TestCase
             test_case.verifyEqual(inertia', [0.042, 0.042, 0.0067], "AbsTol", 0.0005);
         end
     end
+end
+
+% ---- 補助関数（テストの中だけで使う）----
+function dcm = quat_to_dcm_local(q)
+% クォータニオン [q0; q1; q2; q3]（スカラー部が先頭）から回転行列（ECI→機体）を作る
+q0 = q(1); q1 = q(2); q2 = q(3); q3 = q(4);
+dcm = [q0^2 + q1^2 - q2^2 - q3^2, 2 * (q1 * q2 + q0 * q3),   2 * (q1 * q3 - q0 * q2); ...
+       2 * (q1 * q2 - q0 * q3),   q0^2 - q1^2 + q2^2 - q3^2, 2 * (q2 * q3 + q0 * q1); ...
+       2 * (q1 * q3 + q0 * q2),   2 * (q2 * q3 - q0 * q1),   q0^2 - q1^2 - q2^2 + q3^2];
 end
